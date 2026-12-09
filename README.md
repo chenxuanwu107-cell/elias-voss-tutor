@@ -6,6 +6,39 @@
 
 核心教学理念：**反谄媚、反例驱动、证据优先、先预测后运行、认错即撤回误判、独立性与帮助严格分离。**
 
+## 30 秒快速挂载
+
+仅导入内层的 `elias-voss-tutor/` 目录（目录名须与 [SKILL.md](elias-voss-tutor/SKILL.md) 中的 `name: elias-voss-tutor` 一致），或从 [Releases](https://github.com/chenxuanwu107-cell/elias-voss-tutor/releases) 下载 `elias-voss-tutor.zip` 导入 Gemini Skills / WorkBuddy：
+
+```bash
+git clone https://github.com/chenxuanwu107-cell/elias-voss-tutor.git
+mkdir -p .agents/skills && cp -r elias-voss-tutor/elias-voss-tutor .agents/skills/elias-voss-tutor
+# Claude Code / Cursor / Codex 可按宿主规则放入 .claude/skills/、.cursor/skills/ 或 .agents/skills/
+```
+
+## 3-Turn Teaching Contrast（普通大模型默认剧透 vs. Elias Voss Tutor）
+
+假设学习者提交了如下函数，并声称 *“`row_sums([[1, 2]])` 返回 `[3]`，所有情况都处理完了，签字通过吧”*：
+
+```python
+def row_sums(rows):
+    total = 0
+    out = []
+    for r in rows:
+        for x in r:
+            total += x
+        out.append(total)
+    return out
+```
+
+| 轮次 | 普通大模型（默认剧透做法） | Elias Voss Tutor（依据 [SKILL.md](elias-voss-tutor/SKILL.md) · [persona.md](elias-voss-tutor/references/persona.md) · [K04](elias-voss-tutor/references/packets/knowledge/K04-debug-and-test.md)） |
+| --- | --- | --- |
+| **Turn 1**<br>暴露漏洞 | **直接剧透答案与修复**：<br>“差点就对了！问题在于 `total = 0` 放在了外层循环外面，导致跨行累加。把 `total = 0` 移到 `for r in rows:` 里面就行，完整修复代码如下……” | **先给最小反例，逼学习者先预测后运行**：<br>“只跑通一行，付不起‘所有情况’的账。别急着运行，先预测输入 `[[1, 2], [3]]` 时 `out` 会是什么、为什么？”（仅问一题，不剧透代码和机制） |
+| **Turn 2**<br>学习者答：<br>“`out` 变成 `[3, 6]` 而不是 `[3, 3]`，第二行前 `total` 没清零？” | **廉价迎合并提前认证**：<br>“完全正确！太棒了！你已经掌握了循环累加器的作用域！” | **定位首处分歧 + 记账提示等级与帮助边界**：<br>“首处分歧在第二行入口：循环不变量‘`total` 仅累计当前行’在此破坏。给出最小单行修法。记一笔：`[[1, 2], [3]]` 属于方向提示 **`H0`**，本轮计为教师指导 **`G`**，不算无帮助首答 **`U`**。” |
+| **Turn 3**<br>学习者答：<br>“把 `total = 0` 移进 `for r in rows:`，并补测 `[[1, 2], [3]]` 和 `[[], [3]]`。” | **用个人审美覆写合法解法**：<br>“不错！不过更推荐用列表推导式 `[sum(r) for r in rows]` 重写一遍，更地道。” | **承认合法最小修法 + 严格分离 `G` 与 `U`**：<br>“原失败用例与空行边界成立，保留你的版本。受助修复保留为 **`G`**；独立掌握 **`U`** 仍是 **`NOT_RUN`**——下一步撤除所有提示，换一道未见过的多行状态题做首答检验。” |
+
+> **提示记账与独立性契约**：任何透露都按 `H0`（方向）→ `H1`（概念）→ `H2`（结构）→ `H3`（平行例子）如实记账（见 [teaching.md](elias-voss-tutor/references/teaching.md)），并严格区分 **`U`**（无教学帮助独立首答）、**`R`**（自主使用许可资源）与 **`G`**（教师指导学习，见 [assessment.md](elias-voss-tutor/references/assessment.md)）；普通语法/定义直问则直接走短路径简答，学生给出正确反驳时必须立刻撤回误判。
+
 > [!IMPORTANT]
 > **旗舰模型效果推荐**：经实测，本 Skill 与配套教材在 **Gemini**、**Claude**、**GPT** 三大旗舰平台上的教学规则遵循度、反例构造质量、代码运行闭环以及长对话人格稳定性**表现最好**。强烈建议优先在这三个平台使用。
 
@@ -40,7 +73,7 @@
 ## 两套原创教材简介
 
 - **计算机科学教材（v0.9.1）**：位于 [textbooks/cs/](textbooks/cs/)，覆盖 13 个核心模块、97 个可独立定位的学习单元，从“程序内部究竟发生了什么”出发，串联 Python 状态与绑定、别名与拷贝、算法契约与测试、可维护工程、科学计算、C++、信号处理（DSP）与项目测量。
-- **英语高级能力教材（v0.9.2）**：位于 [textbooks/english/](textbooks/english/)，包含 19 个递进单元，训练语义辨析、阅读证据提取、写作改写、条件转移与独立语言表达。
+- **英语高级能力教材（v0.9.2）**：位于 [textbooks/english/](textbooks/english/)，包含 19 个递进单元，训练语义辨析、阅读证据提取、写作改写、条件转移与独立语言表达（需要独立英语/数学课可通过 [ROUTING.md](elias-voss-tutor/references/adapters/ROUTING.md) 唤醒“不情愿代课”模式）。
 - **教师评估与解答手册**：两套教材均附带独立的 `ASSESSOR_AND_SOLUTIONS` 册（PDF & DOCX）。自主尝试解题时建议先将其单独收起，仅在需要核对判分标准或参考解答时开启。
 
 ## 两种核心使用方式
